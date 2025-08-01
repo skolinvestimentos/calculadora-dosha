@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Dosha Ayurvédico</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-image: url('https://images.unsplash.com/photo-1609902726285-00668009f004?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+        }
+        
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.85);
+            z-index: -1;
+        }
+        
+        h1 {
+            color: #5a3e36;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .question {
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .options {
+            margin-top: 10px;
+        }
+        .option {
+            margin: 8px 0;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        .option:hover {
+            background-color: rgba(240, 240, 240, 0.7);
+        }
+        .option.selected {
+            background-color: rgba(232, 245, 233, 0.9);
+            font-weight: bold;
+        }
+        .results {
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .dosha-result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            color: white;
+        }
+        .vata {
+            background-color: #7e57c2;
+        }
+        .pitta {
+            background-color: #ef5350;
+        }
+        .kapha {
+            background-color: #66bb6a;
+        }
+        .bidosha {
+            background: linear-gradient(90deg, #7e57c2, #ef5350);
+        }
+        .tridosha {
+            background: linear-gradient(90deg, #7e57c2, #ef5350, #66bb6a);
+        }
+        .progress-bar {
+            height: 10px;
+            background-color: rgba(224, 224, 224, 0.7);
+            border-radius: 5px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #7e57c2, #ef5350, #66bb6a);
+            width: 0%;
+            transition: width 0.5s;
+        }
+        .counter {
+            text-align: right;
+            color: #666;
+            font-size: 14px;
+        }
+        .tips {
+            margin-top: 30px;
+        }
+        .tip {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .restart-btn {
+            display: block;
+            margin: 20px auto;
+            padding: 10px 20px;
+            background-color: #5a3e36;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        .restart-btn:hover {
+            background-color: #3a2a24;
+        }
+    </style>
+</head>
+<body>
+    <h1>Calculadora de Dosha Ayurvédico</h1>
+    <p>Para cada pergunta, selecione a alternativa que mais combina com você na maior parte do tempo.</p>
+    
+    <div class="counter">0/25 respondidas</div>
+    <div class="progress-bar">
+        <div class="progress"></div>
+    </div>
+    
+    <div id="quiz-container">
+        <!-- As perguntas serão inseridas aqui pelo JavaScript -->
+    </div>
+    
+    <div class="results" id="results">
+        <h2>Seu Resultado</h2>
+        <div id="dosha-result" class="dosha-result"></div>
+        <div id="dosha-description"></div>
+        
+        <div class="tips">
+            <h3>Dicas para Equilíbrio</h3>
+            <div id="balance-tips"></div>
+        </div>
+        
+        <button class="restart-btn" onclick="restartQuiz()">Fazer Teste Novamente</button>
+    </div>
+
+    <script>
+        // Dados do questionário
+        const questions = [
+            {
+                question: "1. Seu corpo é...",
+                options: [
+                    { text: "A. Magro, com ossos proeminentes", dosha: "vata" },
+                    { text: "B. Médio e atlético", dosha: "pitta" },
+                    { text: "C. Robusto e forte", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "2. Sua pele costuma ser...",
+                options: [
+                    { text: "A. Seca e fria", dosha: "vata" },
+                    { text: "B. Quente e propensa a acne", dosha: "pitta" },
+                    { text: "C. Macia e oleosa", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "3. Seu apetite é...",
+                options: [
+                    { text: "A. Irregular", dosha: "vata" },
+                    { text: "B. Forte e constante", dosha: "pitta" },
+                    { text: "C. Lento, mas estável", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "4. Sua temperatura corporal tende a ser...",
+                options: [
+                    { text: "A. Fria", dosha: "vata" },
+                    { text: "B. Quente", dosha: "pitta" },
+                    { text: "C. Fresca", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "5. Seu sono costuma ser...",
+                options: [
+                    { text: "A. Leve", dosha: "vata" },
+                    { text: "B. Moderado", dosha: "pitta" },
+                    { text: "C. Profundo e longo", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "6. Sua digestão é...",
+                options: [
+                    { text: "A. Instável", dosha: "vata" },
+                    { text: "B. Rápida", dosha: "pitta" },
+                    { text: "C. Lenta e regular", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "7. Quando está sob estresse, você tende a...",
+                options: [
+                    { text: "A. Ficar ansioso", dosha: "vata" },
+                    { text: "B. Ficar irritado", dosha: "pitta" },
+                    { text: "C. Ficar lento", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "8. Sua energia é...",
+                options: [
+                    { text: "A. Variável", dosha: "vata" },
+                    { text: "B. Forte", dosha: "pitta" },
+                    { text: "C. Constante", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "9. Seu modo de falar é...",
+                options: [
+                    { text: "A. Rápido", dosha: "vata" },
+                    { text: "B. Claro", dosha: "pitta" },
+                    { text: "C. Calmo", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "10. Seu cabelo é...",
+                options: [
+                    { text: "A. Seco, fino e quebradiço", dosha: "vata" },
+                    { text: "B. Castanho avermelhado, oleoso", dosha: "pitta" },
+                    { text: "C. Espesso, escuro e brilhante", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "11. Seu humor muda...",
+                options: [
+                    { text: "A. Rapidamente, instável", dosha: "vata" },
+                    { text: "B. Com intensidade", dosha: "pitta" },
+                    { text: "C. Lentamente, estável", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "12. Seu caminhar é...",
+                options: [
+                    { text: "A. Rápido e leve", dosha: "vata" },
+                    { text: "B. Firme e determinado", dosha: "pitta" },
+                    { text: "C. Lento e sólido", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "13. Você se adapta a mudanças...",
+                options: [
+                    { text: "A. Com dificuldade", dosha: "vata" },
+                    { text: "B. Bem, mas se irrita", dosha: "pitta" },
+                    { text: "C. Muito bem, com paciência", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "14. Quando faz exercício físico, você...",
+                options: [
+                    { text: "A. Cansa fácil", dosha: "vata" },
+                    { text: "B. Compete", dosha: "pitta" },
+                    { text: "C. Resiste muito, mas com ritmo lento", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "15. Sua memória é...",
+                options: [
+                    { text: "A. Boa no início, mas esquece fácil", dosha: "vata" },
+                    { text: "B. Clara e analítica", dosha: "pitta" },
+                    { text: "C. Lenta, mas duradoura", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "16. Como é sua fala quando está empolgado?",
+                options: [
+                    { text: "A. Falo rápido, pulo de assunto", dosha: "vata" },
+                    { text: "B. Falo com clareza, dou opiniões firmes", dosha: "pitta" },
+                    { text: "C. Falo devagar, com tom suave", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "17. Como reage a críticas?",
+                options: [
+                    { text: "A. Fico inseguro e me retraio", dosha: "vata" },
+                    { text: "B. Reajo com raiva ou defensividade", dosha: "pitta" },
+                    { text: "C. Aceito, mas guardo ressentimento", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "18. Como é seu comportamento em grupo?",
+                options: [
+                    { text: "A. Sociável, mas às vezes disperso", dosha: "vata" },
+                    { text: "B. Líder natural, gosta de controlar", dosha: "pitta" },
+                    { text: "C. Observador, calmo, gosta de ouvir", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "19. Como é seu padrão de eliminação (intestino)?",
+                options: [
+                    { text: "A. Tendência à constipação, fezes secas", dosha: "vata" },
+                    { text: "B. Fezes soltas, tendência à diarreia", dosha: "pitta" },
+                    { text: "C. Fezes regulares, mas lentas e pesadas", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "20. Como lida com rotina?",
+                options: [
+                    { text: "A. Odeia rotina, se entedia fácil", dosha: "vata" },
+                    { text: "B. Gosta de produtividade e metas", dosha: "pitta" },
+                    { text: "C. Ama rotina e estabilidade", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "21. Como você se comporta quando está com pressa?",
+                options: [
+                    { text: "A. Fico ansioso e me atrapalho", dosha: "vata" },
+                    { text: "B. Fico impaciente e irritado", dosha: "pitta" },
+                    { text: "C. Permaneço calmo, mesmo lento", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "22. Como são seus relacionamentos pessoais?",
+                options: [
+                    { text: "A. Intensos e variáveis, busco novidades", dosha: "vata" },
+                    { text: "B. Intensos e passionais, posso dominar", dosha: "pitta" },
+                    { text: "C. Longos e estáveis, mas às vezes grudados", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "23. Qual seu ritmo de aprendizado?",
+                options: [
+                    { text: "A. Aprende rápido, mas esquece fácil", dosha: "vata" },
+                    { text: "B. Aprende bem, entende o porquê das coisas", dosha: "pitta" },
+                    { text: "C. Aprende devagar, mas nunca esquece", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "24. Como se sente ao acordar?",
+                options: [
+                    { text: "A. Agitado ou preocupado", dosha: "vata" },
+                    { text: "B. Pronto pra ação, energético", dosha: "pitta" },
+                    { text: "C. Lento e com dificuldade pra levantar", dosha: "kapha" }
+                ]
+            },
+            {
+                question: "25. Qual seu estilo de lazer favorito?",
+                options: [
+                    { text: "A. Viagens, novidades, atividades diferentes", dosha: "vata" },
+                    { text: "B. Esportes, desafios, adrenalina", dosha: "pitta" },
+                    { text: "C. Filmes, descanso, aconchego em casa", dosha: "kapha" }
+                ]
+            }
+        ];
+
+        // Variáveis para armazenar respostas
+        let answers = [];
+        let currentQuestion = 0;
+        let doshaCounts = { vata: 0, pitta: 0, kapha: 0 };
+
+        // Inicializa o quiz
+        function initQuiz() {
+            const quizContainer = document.getElementById('quiz-container');
+            quizContainer.innerHTML = '';
+            
+            // Cria cada pergunta
+            questions.forEach((q, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question';
+                questionDiv.innerHTML = `<h3>${q.question}</h3><div class="options" id="options-${index}"></div>`;
+                
+                const optionsDiv = questionDiv.querySelector('.options');
+                
+                q.options.forEach((opt, optIndex) => {
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = 'option';
+                    optionDiv.textContent = opt.text;
+                    optionDiv.dataset.dosha = opt.dosha;
+                    optionDiv.dataset.questionIndex = index;
+                    optionDiv.dataset.optionIndex = optIndex;
+                    optionDiv.onclick = function() { selectOption(this); };
+                    
+                    optionsDiv.appendChild(optionDiv);
+                });
+                
+                quizContainer.appendChild(questionDiv);
+            });
+            
+            updateProgress();
+        }
+
+        // Seleciona uma opção
+        function selectOption(optionElement) {
+            const questionIndex = parseInt(optionElement.dataset.questionIndex);
+            const dosha = optionElement.dataset.dosha;
+            
+            // Remove seleção anterior nesta pergunta
+            const options = document.querySelectorAll(`#options-${questionIndex} .option`);
+            options.forEach(opt => opt.classList.remove('selected'));
+            
+            // Marca a opção selecionada
+            optionElement.classList.add('selected');
+            
+            // Atualiza contagem
+            if (answers[questionIndex] !== dosha) {
+                if (answers[questionIndex]) {
+                    // Remove contagem anterior
+                    doshaCounts[answers[questionIndex]]--;
+                }
+                // Adiciona nova contagem
+                doshaCounts[dosha]++;
+                answers[questionIndex] = dosha;
+            }
+            
+            updateProgress();
+            
+            // Verifica se todas as perguntas foram respondidas
+            if (answers.filter(a => a).length === questions.length) {
+                showResults();
+            }
+        }
+
+        // Atualiza barra de progresso
+        function updateProgress() {
+            const answered = answers.filter(a => a).length;
+            const progress = (answered / questions.length) * 100;
+            
+            document.querySelector('.progress').style.width = `${progress}%`;
+            document.querySelector('.counter').textContent = `${answered}/${questions.length} respondidas`;
+        }
+
+        // Mostra resultados
+        function showResults() {
+            const resultsDiv = document.getElementById('results');
+            const doshaResultDiv = document.getElementById('dosha-result');
+            const doshaDescriptionDiv = document.getElementById('dosha-description');
+            const balanceTipsDiv = document.getElementById('balance-tips');
+            
+            // Determina o dosha predominante
+            let predominant = [];
+            const maxCount = Math.max(doshaCounts.vata, doshaCounts.pitta, doshaCounts.kapha);
+            
+            if (doshaCounts.vata === maxCount) predominant.push('vata');
+            if (doshaCounts.pitta === maxCount) predominant.push('pitta');
+            if (doshaCounts.kapha === maxCount) predominant.push('kapha');
+            
+            // Configura o resultado
+            let resultText = '';
+            let description = '';
+            let tips = '';
+            
+            if (predominant.length === 1) {
+                const dosha = predominant[0];
+                doshaResultDiv.className = `dosha-result ${dosha}`;
+                
+                if (dosha === 'vata') {
+                    resultText = 'Vata Predominante';
+                    description = 'Você é criativo, leve e ativo, mas pode ser propenso à ansiedade e irregularidade.';
+                    tips = `
+                        <div class="tip vata">
+                            <h4>Dicas para equilibrar Vata:</h4>
+                            <ul>
+                                <li>Estabeleça uma rotina regular</li>
+                                <li>Consuma alimentos quentes e nutritivos</li>
+                                <li>Pratique meditação e yoga suave</li>
+                                <li>Mantenha-se aquecido</li>
+                                <li>Evite excesso de estímulos</li>
+                            </ul>
+                        </div>
+                    `;
+                } else if (dosha === 'pitta') {
+                    resultText = 'Pitta Predominante';
+                    description = 'Você é intenso, focado e determinado, mas pode ser irritável quando desequilibrado.';
+                    tips = `
+                        <div class="tip pitta">
+                            <h4>Dicas para equilibrar Pitta:</h4>
+                            <ul>
+                                <li>Consuma alimentos refrescantes</li>
+                                <li>Evite excesso de competição</li>
+                                <li>Pratique esportes sem competitividade</li>
+                                <li>Dedique tempo ao relaxamento</li>
+                                <li>Evite calor excessivo</li>
+                            </ul>
+                        </div>
+                    `;
+                } else {
+                    resultText = 'Kapha Predominante';
+                    description = 'Você é calmo, estável e amoroso, mas pode ter tendência à lentidão e acúmulo.';
+                    tips = `
+                        <div class="tip kapha">
+                            <h4>Dicas para equilibrar Kapha:</h4>
+                            <ul>
+                                <li>Mantenha-se ativo com exercícios regulares</li>
+                                <li>Consuma alimentos leves e estimulantes</li>
+                                <li>Varie sua rotina para evitar estagnação</li>
+                                <li>Evite dormir em excesso</li>
+                                <li>Busque atividades que estimulem sua energia</li>
+                            </ul>
+                        </div>
+                    `;
+                }
+            } else if (predominant.length === 2) {
+                doshaResultDiv.className = 'dosha-result bidosha';
+                resultText = `${predominant[0].charAt(0).toUpperCase() + predominant[0].slice(1)}-${predominant[1].charAt(0).toUpperCase() + predominant[1].slice(1)}`;
+                description = `Você tem características equilibradas de ${predominant[0]} e ${predominant[1]}.`;
+                tips = `
+                    <div class="tip">
+                        <h4>Dicas para equilibrar seu bi-dosha:</h4>
+                        <p>Como você tem dois doshas predominantes, observe qual tende a se desequilibrar com mais frequência e aplique as recomendações específicas para aquele dosha.</p>
+                    </div>
+                `;
+            } else {
+                doshaResultDiv.className = 'dosha-result tridosha';
+                resultText = 'Equilíbrio Tri-Dosha';
+                description = 'Você tem um equilíbrio raro entre os três doshas!';
+                tips = `
+                    <div class="tip">
+                        <h4>Dicas para manter seu equilíbrio:</h4>
+                        <p>Observe quaisquer sinais de desequilíbrio e ajuste seu estilo de vida conforme necessário, aplicando as recomendações para o dosha que está se manifestando em excesso.</p>
+                    </div>
+                `;
+            }
+            
+            // Mostra contagem
+            description += `<p><strong>Contagem:</strong> Vata: ${doshaCounts.vata}, Pitta: ${doshaCounts.pitta}, Kapha: ${doshaCounts.kapha}</p>`;
+            
+            // Atualiza o DOM
+            doshaResultDiv.textContent = resultText;
+            doshaDescriptionDiv.innerHTML = description;
+            balanceTipsDiv.innerHTML = tips;
+            
+            // Mostra resultados
+            resultsDiv.style.display = 'block';
+            document.getElementById('quiz-container').style.display = 'none';
+            
+            // Rola para os resultados
+            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Reinicia o quiz
+        function restartQuiz() {
+            answers = [];
+            doshaCounts = { vata: 0, pitta: 0, kapha: 0 };
+            currentQuestion = 0;
+            
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('quiz-container').style.display = 'block';
+            
+            initQuiz();
+        }
+
+        // Inicia o quiz quando a página carrega
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
